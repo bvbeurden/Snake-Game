@@ -33,6 +33,7 @@ class Level:
 		self.level_complete = False
 		self.level_nr = level_nr
 		self.starting_score = starting_score
+		self.score = starting_score
 		self.required_score = self.set_required_score()
 		self.snake = Snake()
 		self.obstacles = self.create_map()
@@ -87,7 +88,7 @@ class Level:
 		return obstacles
 
 	def set_required_score(self):
-		lvl_scores_list = [10, 10, 10, 15, 15, 15] # list to manually set level scores
+		lvl_scores_list = [5, 6, 10, 15, 15, 15] # list to manually set level scores
 		if self.level_nr < len(lvl_scores_list):
 			return self.starting_score + lvl_scores_list[self.level_nr - 1]
 		else:
@@ -109,15 +110,15 @@ class Level:
 				moved_obstacles.append((moved_x, y))
 			self.obstacles = moved_obstacles
 
-	def get_score(self):
+	def update_score(self):
 		score = self.snake.get_length() - 3 + self.starting_score
 		if score >= self.required_score:
 			self.level_complete = True
-		return score
+		self.score = score
 
 	def set_game_over(self):
 		self.game_over = True
-		save_hiscore(self.get_score())
+		save_hiscore(self.score)
 
 	def check_collision(self):
 		head_pos = self.snake.get_head_pos()
@@ -126,8 +127,10 @@ class Level:
 		elif head_pos in self.obstacles:
 			self.set_game_over()
 		elif head_pos == self.food:
-			self.food = self.get_random_empty_position()
 			self.snake.grow()
+			self.update_score()
+			if not self.level_complete:
+				self.food = self.get_random_empty_position()
 
 	def draw_level(self, screen):
 		x, y = self.food
@@ -166,6 +169,9 @@ class Snake:
 
 	def grow(self):
 		self.body.insert(0, self.get_head_pos())
+
+	def reduce(self):
+		self.body = self.body[1:-1]
 
 	def change_direction(self, new_direction):
 		if (new_direction[0] * -1, new_direction[1] * -1) != self.direction:
@@ -219,9 +225,9 @@ def draw(screen, level):
 		screen.blit(small_font.render("LEVEL", True, (165, 170, 185)), (panel_x, BOARD_Y + 55))
 		screen.blit(font.render(str(level.level_nr), True, WHITE), (panel_x, BOARD_Y + 78))
 		screen.blit(small_font.render("SCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 125))
-		screen.blit(font.render(str(level.get_score()), True, WHITE), (panel_x, BOARD_Y + 148))
-		screen.blit(small_font.render("REMAINING SCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 195))
-		screen.blit(font.render(str(level.required_score - level.get_score()), True, WHITE), (panel_x, BOARD_Y + 218))
+		screen.blit(font.render(str(level.score), True, WHITE), (panel_x, BOARD_Y + 148))
+		screen.blit(small_font.render("REQUIRED SCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 195))
+		screen.blit(font.render(str(level.required_score), True, WHITE), (panel_x, BOARD_Y + 218))
 		screen.blit(small_font.render("HISCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 265))
 		screen.blit(font.render(str(HISCORE), True, WHITE), (panel_x, BOARD_Y + 288))
 
@@ -271,10 +277,12 @@ def main():
 						level.snake.change_direction((0, 1))
 					break
 			if level.level_complete:
-				current_score = level.get_score()
-				new_level = level.level_nr + 1
-				level = Level(new_level, current_score)
-				move_timer = 0
+				level.snake.move()
+				level.snake.reduce()
+				if level.snake.get_length() == 0:
+					new_level = level.level_nr + 1
+					level = Level(new_level, level.required_score)
+					move_timer = 0
 			elif not level.game_over:
 				level.snake.move()
 				level.move_obstacles()
