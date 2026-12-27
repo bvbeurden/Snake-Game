@@ -33,7 +33,7 @@ class Level:
 		self.level_complete = False
 		self.level_nr = level_nr
 		self.starting_score = starting_score
-		self.score_threshold = starting_score + 3 + 1 * level_nr
+		self.required_score = self.set_required_score()
 		self.snake = Snake()
 		self.obstacles = self.create_map()
 		self.obstacles_move_ticker = 0
@@ -58,21 +58,21 @@ class Level:
 			obstacles = []
 			for x in range(COLS):
 				for y in range(ROWS):
-					if x == y and 3 < x < COLS - 4:
+					if (x == COLS // 4 or x == 3 * COLS // 4) and ROWS // 3 < y < 2 * ROWS // 3:
+						obstacles.append((x, y))
+					if (y == ROWS // 4 or y == 3 * ROWS // 4) and COLS // 3 < x < 2 * COLS // 3:
 						obstacles.append((x, y))
 		elif self.level_nr == 5:
 			obstacles = []
 			for x in range(COLS):
 				for y in range(ROWS):
-					if (x == COLS // 4 or x == 3 * COLS // 4) and ROWS // 3 < y < 2 * ROWS // 3:
-						obstacles.append((x, y))
-					if (y == ROWS // 4 or y == 3 * ROWS // 4) and COLS // 3 < x < 2 * COLS // 3:
+					if (x - 3) % 6 == 0 and (y - 3) % 6 == 0:
 						obstacles.append((x, y))
 		elif self.level_nr == 6:
 			obstacles = []
 			for x in range(COLS):
 				for y in range(ROWS):
-					if (x - 3) % 6 == 0 and (y - 3) % 6 == 0:
+					if x == y and 3 < x < COLS - 4:
 						obstacles.append((x, y))
 		elif self.level_nr == 7:
 			obstacles = []
@@ -85,6 +85,14 @@ class Level:
 			obstacles = random.sample(all_squares, nr_of_obstacles)
 
 		return obstacles
+
+	def set_required_score(self):
+		lvl_scores_list = [10, 10, 10, 15, 15, 15] # list to manually set level scores
+		if self.level_nr < len(lvl_scores_list):
+			return self.starting_score + lvl_scores_list[self.level_nr - 1]
+		else:
+			return self.starting_score + 4 * self.level_nr
+
 
 	def move_obstacles(self):
 		if not (self.level_nr in [7] or self.level_nr > 10):
@@ -103,7 +111,7 @@ class Level:
 
 	def get_score(self):
 		score = self.snake.get_length() - 3 + self.starting_score
-		if score >= self.score_threshold:
+		if score >= self.required_score:
 			self.level_complete = True
 		return score
 
@@ -158,7 +166,6 @@ class Snake:
 
 	def grow(self):
 		self.body.insert(0, self.get_head_pos())
-		self.move_delay -= 1
 
 	def change_direction(self, new_direction):
 		if (new_direction[0] * -1, new_direction[1] * -1) != self.direction:
@@ -209,12 +216,14 @@ def draw(screen, level):
 
 		panel_x = BOARD_X + COLS * CELL_SIZE + 22
 		screen.blit(font.render("SNAKE", True, WHITE), (panel_x, BOARD_Y + 4))
-		screen.blit(small_font.render("SCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 55))
-		screen.blit(font.render(str(level.get_score()), True, WHITE), (panel_x, BOARD_Y + 78))
-		screen.blit(small_font.render("LEVEL", True, (165, 170, 185)), (panel_x, BOARD_Y + 125))
-		screen.blit(font.render(str(level.level_nr), True, WHITE), (panel_x, BOARD_Y + 148))
-		screen.blit(small_font.render("HISCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 195))
-		screen.blit(font.render(str(HISCORE), True, WHITE), (panel_x, BOARD_Y + 218))
+		screen.blit(small_font.render("LEVEL", True, (165, 170, 185)), (panel_x, BOARD_Y + 55))
+		screen.blit(font.render(str(level.level_nr), True, WHITE), (panel_x, BOARD_Y + 78))
+		screen.blit(small_font.render("SCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 125))
+		screen.blit(font.render(str(level.get_score()), True, WHITE), (panel_x, BOARD_Y + 148))
+		screen.blit(small_font.render("REMAINING SCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 195))
+		screen.blit(font.render(str(level.required_score - level.get_score()), True, WHITE), (panel_x, BOARD_Y + 218))
+		screen.blit(small_font.render("HISCORE", True, (165, 170, 185)), (panel_x, BOARD_Y + 265))
+		screen.blit(font.render(str(HISCORE), True, WHITE), (panel_x, BOARD_Y + 288))
 
 		if level.game_over:
 			overlay = pygame.Surface((COLS * CELL_SIZE, ROWS * CELL_SIZE), pygame.SRCALPHA)
