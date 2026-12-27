@@ -114,6 +114,7 @@ class Level:
 		score = self.snake.get_length() - 3 + self.starting_score
 		if score >= self.required_score:
 			self.level_complete = True
+			self.snake.move_delay = self.snake.move_delay // 3
 		self.score = score
 
 	def set_game_over(self):
@@ -171,7 +172,7 @@ class Snake:
 		self.body.insert(0, self.get_head_pos())
 
 	def reduce(self):
-		self.body = self.body[1:-1]
+		self.body = self.body[1:]
 
 	def change_direction(self, new_direction):
 		if (new_direction[0] * -1, new_direction[1] * -1) != self.direction:
